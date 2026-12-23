@@ -25,9 +25,13 @@ The library is designed for security automation, CI gates, package manager wrapp
 
 ## Install
 
+`semvercage` is not on npm yet, so install it from GitHub:
+
 ```sh
-npm install semvercage
+npm install --allow-git=root github:draarivpatel-ui/semvercage
 ```
+
+npm 12 and newer need `--allow-git=root` to install a package from GitHub. Add the line `allow-git=root` to your project's `.npmrc` so later `npm install` and `npm ci` runs work too.
 
 ## Quick start
 
@@ -93,6 +97,10 @@ Supported forms:
 - `1.2.3 - 2.4.0`
 - `||` unions
 
+Some loose forms that npm accepts are rejected here, such as a leading `v` (`v1.2.3`), a space after an operator (`>= 1.2.3`), and an operator in front of a full wildcard (`>=*`).
+
+Pass `{ includePrerelease: true }` to `satisfies` to match prereleases of any version inside the range. The next version line stays out, so `2.0.0-alpha` does not match `^1.2.3`.
+
 Ranges are intentionally bounded. Excess unions, expanded comparators, input length, repeated empty comparators, and non ASCII or control characters are rejected before evaluation.
 
 ## Dependency specifier auditing
@@ -137,6 +145,8 @@ const report = auditPackageJson(fs.readFileSync('package.json', 'utf8'), {
 
 `auditPackageJson` audits `dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies`, `overrides`, and `resolutions`. It also flags `preinstall`, `install`, `postinstall`, and `prepare` lifecycle execution, bundled dependencies, invalid package names, and prototype pollution keys anywhere in the manifest object.
 
+In `overrides` it understands the npm forms `name@range`, `.` and `$name`. In `resolutions` it understands Yarn paths such as `parent/**/name`.
+
 ## Lockfile auditing
 
 ```js
@@ -150,6 +160,8 @@ const report = auditLockfile(fs.readFileSync('package-lock.json', 'utf8'), {
 ```
 
 `auditLockfile` supports npm `package-lock.json` v2 and v3. It checks package versions, tarball URL consistency, integrity strength, registry host trust, HTTPS use, credentials, IP literals, transitive install script flags, duplicate install script flags, legacy dependency snapshot consistency, and prototype pollution keys.
+
+Tarball URL consistency covers URLs in the npm registry form `<registry>/<name>/-/<file>.tgz`. Workspace links and workspace folders need no tarball URL or integrity hash. Packages that ship inside another package (`inBundle` entries) have no integrity hash of their own in the lockfile, so they are reported as missing one.
 
 ## Upgrade guard
 
@@ -174,6 +186,8 @@ Three presets are provided:
 
 `requireIntegrity` controls whether missing or weak integrity is policy blocking, while malformed integrity always remains blocking. `requireHttps` controls whether non HTTPS resolved URLs are policy blocking; credentials, IP literals, and untrusted registries remain findings either way.
 
+Text input is limited to 2,000,000 characters and 50,000 object keys under `strict`, and to 4,000,000 characters and 100,000 object keys under `balanced` and `ci`. Set `maxInputLength` and `maxObjectKeys` for a larger lockfile.
+
 Policies can be customized:
 
 ```js
@@ -187,6 +201,8 @@ const policy = createPolicy('strict', {
 ```
 
 ## CLI
+
+The install puts the command in your project, not on your `PATH`. Put `npx --no` in front of it, for example `npx --no semvercage parse 1.2.3`.
 
 ```sh
 semvercage parse 1.2.3
