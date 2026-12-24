@@ -546,6 +546,7 @@ for (const [alias, target, nested] of [
     assert.equal(report.ok, true);
 
     lockfile.packages[path].name = 'unexpected-target';
+    lockfile.packages[path].resolved = 'https://registry.npmjs.org/unexpected-target/-/unexpected-target-1.2.3.tgz';
     const mismatch = auditLockfile(lockfile);
     assert.equal(hasFinding(mismatch, SEMVERCAGE_FINDING_CODES.LOCKFILE_PACKAGE_NAME_MISMATCH, 'high'), true);
     assert.equal(mismatch.ok, false);
